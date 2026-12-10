@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReUnite · Lost &amp; Found</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div>
+        <div class="brand-name">ReUnite</div>
+        <div class="brand-sub">lost &amp; found, on autopilot</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="lost">Report Lost</button>
+      <button class="tab" data-tab="found">Report Found</button>
+      <button class="tab" data-tab="matches">Matches <span id="match-badge" class="tab-badge hidden"></span></button>
+      <button class="tab" data-tab="activity">Activity</button>
+    </nav>
+    <div class="topbar-actions">
+      <button id="btn-simulate" class="btn ghost small" title="Simulate a lost report and watch the agents work">▶ Demo</button>
+      <button id="btn-bell" class="bell" title="Notifications">🔔<span id="bell-count" class="badge hidden">0</span></button>
+    </div>
+  </header>
+
+  <div id="notif-panel" class="notif-panel hidden">
+    <div class="notif-head"><strong>Notifications</strong><button id="btn-read-all" class="link">Mark all read</button></div>
+    <div id="notif-list" class="notif-list"></div>
+  </div>
+
+  <div class="shell">
+    <main>
+      <!-- Dashboard -->
+      <section class="view active" id="view-dashboard">
+        <div class="stats" id="stats"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Recent matches</h2><span class="muted small">auto-detected by the Matching Agent</span></div>
+          <div id="recent-matches" class="match-list"></div>
+        </div>
+      </section>
+
+      <!-- Report lost -->
+      <section class="view" id="view-lost">
+        <div class="panel narrow">
+          <h2>Report a lost item</h2>
+          <p class="muted">The Intake Agent parses your report, the Matching Agent compares it with every open found report, and the Verification Agent prepares ownership questions when something lines up.</p>
+          <form id="form-lost" class="report-form" data-kind="lost">
+            <label class="field full"><span>What did you lose?</span>
+              <input name="title" required maxlength="120" placeholder="e.g. Navy blue backpack" /></label>
+            <label class="field"><span>Category</span>
+              <select name="category">
+                <option value="other">Other / not sure</option>
+                <option value="bag">Bag / backpack</option>
+                <option value="electronics">Electronics</option>
+                <option value="wallet">Wallet / purse</option>
+                <option value="id_card">ID card / documents</option>
+                <option value="keys">Keys</option>
+                <option value="clothing">Clothing</option>
+                <option value="book">Books / notes</option>
+              </select></label>
+            <label class="field"><span>Where did you lose it?</span>
+              <input name="location" placeholder="e.g. Main Library, 2nd floor" /></label>
+            <label class="field"><span>When?</span><input type="datetime-local" name="occurred_at" /></label>
+            <label class="field full"><span>Description</span>
+              <textarea name="description" rows="3" placeholder="Colours, brand, contents, distinguishing marks..."></textarea></label>
+            <label class="field"><span>Your email</span><input name="contact" type="email" placeholder="you@campus.edu" /></label>
+            <label class="field"><span>Your name</span><input name="reporter" placeholder="Name" /></label>
+            <label class="field full"><span>Photo <em class="muted">(optional, max 10 MB)</em></span>
+              <input type="file" name="image" accept="image/*" class="file-input" />
+              <span class="file-hint muted small"></span></label>
+            <div class="form-actions full">
+              <button class="btn primary" type="submit">Submit report</button>
+              <span class="muted small">Agents run automatically after you submit.</span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Report found -->
+      <section class="view" id="view-found">
+        <div class="panel narrow">
+          <h2>Report a found item</h2>
+          <p class="muted">Add private details only the true owner would know. They are never shown publicly &mdash; the Verification Agent uses them to confirm ownership before a hand-off.</p>
+          <form id="form-found" class="report-form" data-kind="found">
+            <label class="field full"><span>What did you find?</span>
+              <input name="title" required maxlength="120" placeholder="e.g. White earbuds case" /></label>
+            <label class="field"><span>Category</span>
+              <select name="category">
+                <option value="other">Other / not sure</option>
+                <option value="bag">Bag / backpack</option>
+                <option value="electronics">Electronics</option>
+                <option value="wallet">Wallet / purse</option>
+                <option value="id_card">ID card / documents</option>
+                <option value="keys">Keys</option>
+                <option value="clothing">Clothing</option>
+                <option value="book">Books / notes</option>
+              </select></label>
+            <label class="field"><span>Where did you find it?</span>
+              <input name="location" placeholder="e.g. Student Union food court" /></label>
+            <label class="field"><span>When?</span><input type="datetime-local" name="occurred_at" /></label>
+            <label class="field full"><span>Description</span>
+              <textarea name="description" rows="3" placeholder="What does it look like? Any contents or marks?"></textarea></label>
+            <label class="field"><span>Your email</span><input name="contact" type="email" placeholder="you@campus.edu" /></label>
+            <label class="field"><span>Your name</span><input name="reporter" placeholder="Name" /></label>
+            <div class="field full">
+              <span>Private ownership questions <em class="muted">(never shown publicly)</em></span>
+              <div id="hd-rows" class="hd-rows">
+                <div class="hd-row">
+                  <input class="hd-q" placeholder="Question only the owner can answer, e.g. What's inside?" />
+                  <input class="hd-a" placeholder="Your answer, e.g. laptop + notebook" />
+                </div>
+                <div class="hd-row">
+                  <input class="hd-q" placeholder="Another question, e.g. Any stickers or marks?" />
+                  <input class="hd-a" placeholder="Your answer" />
+                </div>
+              </div>
+              <button type="button" class="btn ghost small" id="btn-add-hd">+ Add question</button>
+            </div>
+            <label class="field full"><span>Photo <em class="muted">(optional, max 10 MB)</em></span>
+              <input type="file" name="image" accept="image/*" class="file-input" />
+              <span class="file-hint muted small"></span></label>
+            <div class="form-actions full">
+              <button class="btn primary" type="submit">Submit report</button>
+              <span class="muted small">Agents run automatically after you submit.</span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Matches -->
+      <section class="view" id="view-matches">
+        <div class="panel">
+          <div class="panel-head"><h2>Matches</h2><span class="muted small">ranked by confidence</span></div>
+          <div id="matches-list" class="match-list"></div>
+        </div>
+      </section>
+
+      <!-- Activity -->
+      <section class="view" id="view-activity">
+        <div class="panel">
+          <div class="panel-head"><h2>Agent activity</h2><span class="live"><span class="live-dot"></span> live</span></div>
+          <div id="activity-full" class="feed full"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="agent-panel">
+      <div class="panel-head"><h2>Agent activity</h2><span class="live"><span class="live-dot"></span> live</span></div>
+      <div id="activity-feed" class="feed"></div>
+    </aside>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toasts" class="toasts"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
