@@ -29,6 +29,10 @@ test('jaccard ignores stopwords', () => {
   assert.equal(text.jaccard('the phone', 'a phone'), 1);
 });
 
+test('jaccard understands common synonyms (navy = blue, backpack = bag)', () => {
+  assert.equal(text.jaccard('navy backpack', 'blue bag'), 1);
+});
+
 test('levenshtein computes edit distance', () => {
   assert.equal(text.levenshtein('kitten', 'sitting'), 3);
   assert.equal(text.levenshtein('library', 'library'), 0);
@@ -98,6 +102,10 @@ test('categorySimilarity: exact, related and unrelated', () => {
   assert.equal(matching.categorySimilarity('phone', 'phone'), 1);
   assert.equal(matching.categorySimilarity('phone', 'audio'), 0.6);
   assert.equal(matching.categorySimilarity('phone', 'umbrella'), 0.1);
+});
+
+test('categorySimilarity: a laptop found inside a bag is related', () => {
+  assert.equal(matching.categorySimilarity('bag', 'laptop'), 0.5);
 });
 
 test('locationSimilarity matches at building level', () => {
