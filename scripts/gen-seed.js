@@ -154,8 +154,8 @@ for (const item of source.items) {
   item.image = cache[spec];
 }
 
-fs.writeFileSync(path.join(__dirname, '..', 'data', 'seed.js'), 'module.exports = ' + JSON.stringify(source, null, 2) + ';\n');
-console.log('seed.js written with', source.items.length, 'items;', Object.keys(cache).length, 'images generated');
+fs.writeFileSync(path.join(__dirname, '..', 'lib', 'seed-data.js'), 'module.exports = ' + JSON.stringify(source, null, 2) + ';\n');
+console.log('lib/seed-data.js written with', source.items.length, 'items;', Object.keys(cache).length, 'images generated');
 for (const [spec, { fingerprint }] of Object.entries(cache)) {
   console.log(' ', spec.padEnd(12), 'dominant:', fingerprint.dominant.join(', '));
 }
