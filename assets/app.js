@@ -252,7 +252,7 @@
     const verification = match.verification ? `
       <div class="verify-note ${match.verification.passed ? 'ok' : 'fail'}">
         ${match.verification.passed ? 'Ownership confirmed' : 'Verification attempt failed'} &middot;
-        answer similarity ${pct(match.verification.score)}
+        answer similarity ${pct(match.verification.score)}${match.verification.semantic ? ' &middot; Gemini semantic' : ''}
         ${match.verification.attempts > 1 ? ` &middot; attempt ${match.verification.attempts}` : ''}
       </div>` : '';
 
@@ -623,7 +623,7 @@
         <div class="modal" role="dialog" aria-modal="true">
           <button class="modal-close" id="modal-close" aria-label="Close">×</button>
           <div class="modal-head">
-            <div class="eyebrow">Verification agent</div>
+            <div class="eyebrow">Verification agent${S.ai && S.ai.semanticGrading ? ' · Gemini semantic grading' : ''}</div>
             <h2>Prove this is yours</h2>
             <p>Answer what you remember about the item. ${escapeHtml(found ? found.reporter.name : 'The finder')} recorded details that only the owner would know.</p>
           </div>
@@ -677,7 +677,7 @@
           ? 'The verification agent confirmed your answers. The recovery agent has prepared your pickup.'
           : 'Your answers did not match the details recorded by the finder. You can try again if you think it is still yours.'}</p>
         <div class="verify-details">
-          ${(v.details || []).map((d) => `<div class="verify-line ${d.passed ? 'ok' : 'fail'}">${d.passed ? '✔' : '✘'} ${escapeHtml(d.kind)} - similarity ${pct(d.similarity)}</div>`).join('')}
+          ${(v.details || []).map((d) => `<div class="verify-line ${d.passed ? 'ok' : 'fail'}">${d.passed ? '✔' : '✘'} ${escapeHtml(d.kind)} - similarity ${pct(d.similarity)}${d.engine === 'gemini' ? ' (semantic)' : ''}</div>`).join('')}
         </div>
         ${claim ? `
           <div class="claim-panel">

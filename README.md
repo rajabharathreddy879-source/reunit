@@ -37,6 +37,21 @@ Intake → Vision → Matching → Verification → Notification → Recovery
 
 Finders record private details (color, marks, contents). The verification agent turns them into challenge questions; the owner's answers are graded with token overlap + Levenshtein similarity. A match needs an average similarity of 55% (and the color answer at least 40%) to pass. Answers are never shown, expected values never leave the server.
 
+### Optional Gemini semantic grading
+
+Set `GEMINI_API_KEY` and the verification agent grades answers **semantically** with Gemini (e.g. "my dog is on the wallpaper" ≈ "golden retriever photo on the lock screen") instead of pure string similarity. On any API error or timeout it silently falls back to the deterministic grader - the app works with or without the key.
+
+```bash
+# PowerShell (local)
+$env:GEMINI_API_KEY="your-key"; npm start
+# bash
+GEMINI_API_KEY=your-key npm start
+```
+
+Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`).
+
+For Vercel: Project → Settings → Environment Variables → add `GEMINI_API_KEY` (never commit it).
+
 ### Privacy
 
 - The API never returns the finder's private details or the expected answers (`lib/store.js` strips them).
