@@ -84,10 +84,10 @@ lib/agents.js         multi-agent workflow + orchestrator
 lib/matching.js       weighted scoring engine
 lib/fingerprint.js    perceptual hashing / color signatures (browser + Node)
 lib/text.js           tf-idf, fuzzy ratios, answer grading
-lib/store.js          in-memory store seeded from data/seed.json
+lib/store.js          in-memory store seeded from data/seed.js
 server.js             zero-dependency local dev server
 scripts/gen-seed.js   generates demo images + seed data
-data/seed.json        demo dataset (generated)
+data/seed.js        demo dataset (generated)
 ```
 
 ## API
