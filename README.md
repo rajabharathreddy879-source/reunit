@@ -39,18 +39,18 @@ Finders record private details (color, marks, contents). The verification agent 
 
 ### Optional Gemini semantic grading
 
-Set `GEMINI_API_KEY` and the verification agent grades answers **semantically** with Gemini (e.g. "my dog is on the wallpaper" ≈ "golden retriever photo on the lock screen") instead of pure string similarity. On any API error or timeout it silently falls back to the deterministic grader - the app works with or without the key.
+Set `GOOGLE_API_KEY` and the verification agent grades answers **semantically** with Gemini (e.g. "my dog is on the wallpaper" ≈ "golden retriever photo on the lock screen") instead of pure string similarity. On any API error or timeout it silently falls back to the deterministic grader - the app works with or without the key.
 
 ```bash
 # PowerShell (local)
-$env:GEMINI_API_KEY="your-key"; npm start
+$env:GOOGLE_API_KEY="your-key"; npm start
 # bash
-GEMINI_API_KEY=your-key npm start
+GOOGLE_API_KEY=your-key npm start
 ```
 
 Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`).
 
-For Vercel: Project → Settings → Environment Variables → add `GEMINI_API_KEY` (never commit it).
+For Vercel: Project → Settings → Environment Variables → add `GOOGLE_API_KEY` (never commit it).
 
 ### Privacy
 
