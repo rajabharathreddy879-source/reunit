@@ -97,6 +97,18 @@ test('a new lost report is classified and matched against found items', async ()
   assert.ok(r.body.matches[0].questions.length > 0);
 });
 
+test('intake prefers title keywords when the description is ambiguous', async () => {
+  const r = await call('POST', '/api/reports', {
+    type: 'found',
+    title: 'Navy backpack found',
+    description: 'It contains a laptop, a charger and a water bottle.',
+    location: 'Student Union',
+    reporter: { name: 'Test User', email: 'test@campus.edu' }
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.item.category, 'bag');
+});
+
 test('wrong ownership answers are rejected, right answers verify and create a claim', async () => {
   const state = await getState();
   const match = state.body.matches.find((m) => m.lostId === 'l-201');
