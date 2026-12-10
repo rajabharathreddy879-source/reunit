@@ -4,9 +4,20 @@
  */
 'use strict';
 
-const { handle } = require('../lib/router');
-
 module.exports = async (req, res) => {
-  // Vercel's Node runtime parses JSON bodies into req.body.
-  await handle(req, res, req.body);
+  try {
+    // Imported lazily so a module-load failure is reported as JSON instead of
+    // an opaque FUNCTION_INVOCATION_FAILED.
+    const { handle } = require('../lib/router');
+    // Vercel's Node runtime parses JSON bodies into req.body.
+    await handle(req, res, req.body);
+  } catch (err) {
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({
+      error: 'function_crash',
+      message: String(err && err.message || err),
+      stack: String(err && err.stack || '').split('\n').slice(0, 12)
+    }));
+  }
 };
