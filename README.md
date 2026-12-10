@@ -1,123 +1,109 @@
-# ReUnite · AI-powered Lost & Found
+# Reunit
 
-Campus lost & found, on autopilot. A multi-agent pipeline connects lost-item
-reports with found-item submissions by analysing **images, descriptions,
-categories, locations and timestamps**, verifies ownership with a private Q&A
-challenge, notifies the right people, and coordinates the final pickup.
+**AI-powered Lost & Found for campus life.** Reunit connects lost-item reports with found-item submissions using image intelligence, multi-agent matching, ownership verification and coordinated recovery.
 
-## Quick start
+Built for a hackathon sprint with **zero runtime dependencies** - plain Node.js on Vercel.
 
-```powershell
-.\run.ps1
-# or: python -m uvicorn backend.main:app --reload --port 8000
+---
+
+## How it works
+
+Every report runs through an agentic pipeline (each step is logged and visible in the **Agents** tab):
+
 ```
-
-Open http://localhost:8000. The database seeds itself with a demo dataset on
-first launch (including synthetic item photos).
-
-Requirements: Python 3.10+, `fastapi`, `uvicorn`, `pillow`, `python-multipart`.
-
-## The agent crew
+Intake → Vision → Matching → Verification → Notification → Recovery
+```
 
 | Agent | Job |
 | --- | --- |
-| **Intake Agent** | Normalises reports, cleans fields, infers the category from text |
-| **Vision Agent** | Fingerprints photos: aHash + dHash + 64-bin colour histogram |
-| **Matching Agent** | Scores lost ↔ found pairs across five signals, proposes matches ≥ 50% |
-| **Verification Agent** | Builds ownership questions from the finder's private details, grades answers |
-| **Notification Agent** | Keeps people in the loop at every step |
-| **Recovery Agent** | Arranges pickup, issues a hand-off code, closes the loop |
+| **Intake Agent** | Normalizes the report, infers the category from the text when it is not given |
+| **Vision Agent** | Analyzes the image fingerprint (64-bit dHash/aHash + 4×4×4 color signature, computed on the content bounding box) |
+| **Matching Agent** | Scores every open item of the opposite type and opens match cases above a confidence threshold |
+| **Verification Agent** | Generates ownership questions from the finder's private details and grades the owner's answers |
+| **Notification Agent** | Alerts both sides when a potential match is opened |
+| **Recovery Agent** | Creates a claim with a pickup code, coordinates the hand-off and closes the case |
 
-The **Orchestrator** routes each event:
+### Matching signals
 
-```
-report → Intake → Vision → Matching → Verification → Notification
-verify → Verification → Notification
-claim  → Recovery → Notification
-```
-
-Every agent step is streamed to the live activity feed in the UI.
-
-## Matching score
-
-Weighted blend (renormalised when a photo is missing on either side):
-
-| Signal | Weight | How |
+| Signal | Weight | Method |
 | --- | --- | --- |
-| Text | 40% | Token Jaccard + TF cosine over title/description |
-| Image | 25% | 65% perceptual hash (aHash/dHash) + 35% colour-histogram cosine |
-| Category | 15% | Exact match, or partial for related groups |
-| Location | 10% | Token overlap of location strings |
-| Time | 10% | Decays linearly over a 30-day horizon |
+| Description | 45% | tf-idf cosine + Jaccard over title & description |
+| Image | 25% | difference/average hash Hamming similarity + color histogram cosine (re-weighted away when no photo exists) |
+| Category | 15% | exact or related-category group |
+| Location | 10% | building-level fuzzy match + token overlap |
+| Time | 5% | exponential decay on the gap between occurrence times |
 
-## Ownership verification
+### Ownership verification
 
-When a match is proposed, the Verification Agent turns the finder's **private
-details** (never shown publicly) into up to three questions. Answers are graded
-fuzzily (containment / token overlap / edit ratio); a match passes at ≥ 55%
-average with enough strong answers. Only then can a pickup be arranged.
+Finders record private details (color, marks, contents). The verification agent turns them into challenge questions; the owner's answers are graded with token overlap + Levenshtein similarity. A match needs an average similarity of 55% (and the color answer at least 40%) to pass. Answers are never shown, expected values never leave the server.
 
-## Lightweight by design
+### Privacy
 
-- Uploads are capped at **10 MB** and validated server-side.
-- Images are downscaled to ≤ 512 px before storage and analysis.
-- Fingerprints run on 8×8 / 9×8 thumbnails and a 64-bin histogram — milliseconds
-  per image, no ML models, no GPU.
+- The API never returns the finder's private details or the expected answers (`lib/store.js` strips them).
+- `data/` and `scripts/` are blocked from static serving.
+
+---
+
+## Run locally
+
+Requires Node.js 20+. No `npm install` needed - there are no dependencies.
+
+```bash
+npm start            # http://localhost:3000
+```
+
+Optional: regenerate the demo seed images and data:
+
+```bash
+npm run seed
+```
 
 ## Project layout
 
 ```
-backend/
-  main.py            FastAPI routes + demo controls
-  database.py        SQLite schema and helpers
-  textsim.py         Text similarity
-  vision.py          Image fingerprinting (aHash/dHash + colour histogram)
-  scoring.py         Weighted match scoring
-  seed.py            Demo dataset with synthetic photos
-  agents/            One file per agent + orchestrator
-frontend/
-  index.html, styles.css, app.js   Single-page UI, no build step
-data/                SQLite DB + uploaded images (created at runtime)
+index.html            single-page app shell
+assets/               app.js, styles.css, vision.js (browser fingerprinting)
+api/index.js          Vercel serverless entrypoint (all /api routes)
+lib/router.js         API router shared by server.js and Vercel
+lib/agents.js         multi-agent workflow + orchestrator
+lib/matching.js       weighted scoring engine
+lib/fingerprint.js    perceptual hashing / color signatures (browser + Node)
+lib/text.js           tf-idf, fuzzy ratios, answer grading
+lib/store.js          in-memory store seeded from data/seed.json
+server.js             zero-dependency local dev server
+scripts/gen-seed.js   generates demo images + seed data
+data/seed.json        demo dataset (generated)
 ```
 
-## Demo script (2 minutes)
+## API
 
-1. Open the dashboard — seeded matches are already there.
-2. Click **▶ Demo**: a simulated lost report is filed; watch the agents work in
-   the live feed and a new match appear.
-3. Open **Matches → Verify ownership**, answer the finder's questions.
-4. On success, **Arrange pickup** → a hand-off code is issued and both parties
-   are notified.
-
-`POST /api/demo/reset` wipes and reseeds the demo data.
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/state` | Full snapshot: items, matches, claims, notifications, activity, stats |
+| POST | `/api/reports` | Submit a lost/found report; runs the agent pipeline |
+| POST | `/api/matches/:id/verify` | Submit ownership answers `{ answers: [{ questionId, answer }] }` |
+| POST | `/api/matches/:id/confirm` | Confirm pickup (closes the claim) |
+| POST | `/api/matches/:id/reject` | Dismiss a match |
+| POST | `/api/notifications/read` | Mark all notifications read |
+| POST | `/api/reset` | Reset to demo data |
 
 ## Deploy to GitHub + Vercel
 
-The repo is intentionally tiny (< 1 MB of source; runtime data is git-ignored).
+The repo is already initialized as a **single branch (`main`)** with one commit.
 
-**1. Push to GitHub** (create an empty repo named `reunite` first):
+1. Create an empty repo on GitHub (e.g. `reunit`) and push:
 
-```powershell
-git init
-git add .
-git commit -m "ReUnite: AI-powered Lost & Found platform"
-git branch -M main
-git remote add origin https://github.com/<your-username>/reunite.git
-git push -u origin main
-```
+   ```bash
+   git remote add origin https://github.com/<you>/reunit.git
+   git push -u origin main
+   ```
 
-**2. Deploy on Vercel**:
+2. Import the repo at [vercel.com/new](https://vercel.com/new). Vercel detects the static frontend + `api/` functions automatically - no build step, no environment variables needed.
 
-- Go to [vercel.com/new](https://vercel.com/new) and import the GitHub repo, **or** run `npx vercel --prod` from this folder.
-- Vercel auto-detects the FastAPI app via `app.py` (the entrypoint that re-exports
-  `backend.main:app`). No build command or output directory is needed.
-- `vercel.json` only sets a 30s function timeout.
+3. Done. `https://<project>.vercel.app` serves the app.
 
-**Notes for the deployed demo**
+## Notes & limitations
 
-- The filesystem on Vercel is read-only except `/tmp`, so the SQLite database and
-  uploaded images live in `/tmp/reunite` there (see `backend/database.py`). Each
-  cold start reseeds the demo data, which is perfect for a hackathon demo but not
-  for durable storage. For persistence, point `LOSTFOUND_DB` at a mounted volume
-  or swap SQLite for a hosted database.
-- Uploads are still capped at 10 MB and downscaled before storage.
+- State lives in memory inside a single serverless function instance (shared across all `/api` routes by design). It is reseeded on a cold start - perfect for a demo, and ready to be swapped for a database (the store is the only persistence boundary).
+- Image fingerprints are computed in the browser; only the small hash + a compressed thumbnail travel to the server.
+- No API keys, no paid services, no ML dependencies - the whole intelligence layer is deterministic and explainable.
