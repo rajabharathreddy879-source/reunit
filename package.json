@@ -1,0 +1,14 @@
+{
+  "name": "reunit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reunit - AI-powered Lost & Found platform with multi-agent matching, ownership verification and recovery coordination.",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/gen-seed.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

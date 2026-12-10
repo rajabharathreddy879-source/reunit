@@ -101,6 +101,7 @@
     badge.textContent = pending;
     const unread = S.notifications.filter((n) => !n.read).length;
     $('#bell-dot').hidden = unread === 0;
+    $('#bell-btn').setAttribute('aria-label', unread ? `Notifications (${unread} unread)` : 'Notifications');
     renderNotifications();
   }
 
@@ -134,8 +135,14 @@
   function navigate() {
     const hash = location.hash.replace(/^#\/?/, '').split('?')[0];
     currentRoute = routes[hash] ? hash : '';
-    $$('#nav a').forEach((a) => a.classList.toggle('active', (a.dataset.route || '') === currentRoute));
+    $$('#nav a').forEach((a) => {
+      const active = (a.dataset.route || '') === currentRoute;
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
     $('#notif-panel').hidden = true;
+    $('#bell-btn').setAttribute('aria-expanded', 'false');
     (routes[currentRoute] || renderDashboard)();
     window.scrollTo({ top: 0 });
   }
@@ -147,14 +154,14 @@
     const r = 26, c = 2 * Math.PI * r;
     const color = score >= 0.8 ? '#0d9488' : score >= 0.65 ? '#d97706' : '#64748b';
     return `
-      <div class="ring" title="${pct(score)} confidence">
-        <svg viewBox="0 0 64 64" width="64" height="64">
+      <div class="ring" role="img" aria-label="${pct(score)} confidence">
+        <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
           <circle cx="32" cy="32" r="${r}" fill="none" stroke="#e7e2d9" stroke-width="6"/>
           <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="6"
             stroke-dasharray="${(c * score).toFixed(1)} ${c.toFixed(1)}" stroke-linecap="round"
             transform="rotate(-90 32 32)"/>
         </svg>
-        <span class="ring-label">${pct(score)}</span>
+        <span class="ring-label" aria-hidden="true">${pct(score)}</span>
       </div>`;
   }
 
@@ -191,7 +198,7 @@
             <span class="chip">${escapeHtml(item.category)}</span>
             ${item.status !== 'open' ? `<span class="chip status-${item.status}">${escapeHtml(item.status)}</span>` : ''}
           </div>
-          <h3>${escapeHtml(item.title)}</h3>
+          <h2>${escapeHtml(item.title)}</h2>
           <p>${escapeHtml(item.description)}</p>
           <div class="item-meta">
             <span>📍 ${escapeHtml(item.location)}</span>
@@ -368,7 +375,7 @@
         </div>
       </section>
       <div class="filter-row">
-        ${filters.map(([key, label]) => `<button class="filter ${matchFilter === key ? 'active' : ''}" data-filter="${key}">${label}${countFor(key) ? ` <span>${countFor(key)}</span>` : ''}</button>`).join('')}
+        ${filters.map(([key, label]) => `<button class="filter ${matchFilter === key ? 'active' : ''}" data-filter="${key}" aria-pressed="${matchFilter === key}">${label}${countFor(key) ? ` <span>${countFor(key)}</span>` : ''}</button>`).join('')}
       </div>
       <div class="match-list">
         ${list.length ? list.map((m) => matchCard(m)).join('') : emptyState('Nothing here', 'No matches in this state yet.')}
@@ -396,10 +403,10 @@
           <h1>Items</h1>
           <p>Every lost report and found submission on campus, newest first.</p>
         </div>
-        <input class="search" id="item-search" placeholder="Search items, places, categories…" value="${escapeHtml(itemsQuery)}" />
+        <input class="search" id="item-search" aria-label="Search items" placeholder="Search items, places, categories…" value="${escapeHtml(itemsQuery)}" />
       </section>
       <div class="filter-row">
-        ${[['all', 'All'], ['lost', 'Lost'], ['found', 'Found']].map(([k, l]) => `<button class="filter ${itemsTab === k ? 'active' : ''}" data-itab="${k}">${l}</button>`).join('')}
+        ${[['all', 'All'], ['lost', 'Lost'], ['found', 'Found']].map(([k, l]) => `<button class="filter ${itemsTab === k ? 'active' : ''}" data-itab="${k}" aria-pressed="${itemsTab === k}">${l}</button>`).join('')}
         <span class="filter-count">${list.length} item${list.length === 1 ? '' : 's'}</span>
       </div>
       <div class="items-grid">${list.length ? list.map(itemCard).join('') : emptyState('No items found', 'Try a different search or tab.')}</div>
@@ -435,7 +442,7 @@
         <button class="btn btn-ghost" id="reset-demo">Reset demo data</button>
       </section>
       <div class="filter-row">
-        ${agents.map((a) => `<button class="filter ${agentFilter === a ? 'active' : ''}" data-agent="${escapeHtml(a)}">${a === 'all' ? 'All agents' : escapeHtml(a.replace(' Agent', ''))}</button>`).join('')}
+        ${agents.map((a) => `<button class="filter ${agentFilter === a ? 'active' : ''}" data-agent="${escapeHtml(a)}" aria-pressed="${agentFilter === a}">${a === 'all' ? 'All agents' : escapeHtml(a.replace(' Agent', ''))}</button>`).join('')}
       </div>
       <div class="panel activity-panel">
         <div class="activity-list">${list.length ? list.map(activityRow).join('') : emptyState('No activity', 'Submit a report to wake the agents up.')}</div>
@@ -462,7 +469,7 @@
         </div>
       </section>
 
-      <form class="panel report-form" id="report-form" novalidate>
+      <form class="panel report-form" id="report-form">
         <div class="form-grid">
           <label class="field wide">
             <span>Title</span>
@@ -489,16 +496,16 @@
           </label>
           <label class="field">
             <span>Your name</span>
-            <input name="name" required maxlength="80" value="Demo Student" />
+            <input name="name" required maxlength="80" autocomplete="name" value="Demo Student" />
           </label>
           <label class="field">
             <span>Your email</span>
-            <input name="email" type="email" required maxlength="120" value="demo.student@campus.edu" />
+            <input name="email" type="email" required maxlength="120" autocomplete="email" value="demo.student@campus.edu" />
           </label>
           <div class="field wide">
             <span>Photo ${isLost ? '(optional)' : '(optional, but it powers image matching)'}</span>
             <label class="upload" id="upload">
-              <input type="file" accept="image/*" id="image-input" hidden />
+              <input type="file" accept="image/*" id="image-input" class="sr-only" />
               <div class="upload-inner" id="upload-inner">
                 <span class="upload-icon">🖼️</span>
                 <span><strong>Choose an image</strong> - it is fingerprinted in your browser (dHash + color signature), never uploaded raw.</span>
@@ -598,7 +605,7 @@
     $('#report-result').innerHTML = `
       <section class="panel result-panel">
         <div class="result-icon">✅</div>
-        <h2>Report received</h2>
+        <h2 id="report-result-title" tabindex="-1">Report received</h2>
         <p>The agents processed your ${type} report${result.item ? ` for <strong>${escapeHtml(result.item.title)}</strong>` : ''}.</p>
         ${matches.length
           ? `<p>${matches.length === 1 ? 'A potential match was found' : matches.length + ' potential matches were found'}:</p>
@@ -609,6 +616,8 @@
           <a class="btn btn-outline" href="#/${type === 'lost' ? 'report-lost' : 'report-found'}">Report another</a>
         </div>
       </section>`;
+    const heading = $('#report-result-title');
+    if (heading) heading.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -620,11 +629,11 @@
     const found = itemById(match.foundId);
     $('#modal-root').innerHTML = `
       <div class="modal-backdrop" id="modal-backdrop">
-        <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="verify-title">
           <button class="modal-close" id="modal-close" aria-label="Close">×</button>
           <div class="modal-head">
             <div class="eyebrow">Verification agent${S.ai && S.ai.semanticGrading ? ' · Gemini semantic grading' : ''}</div>
-            <h2>Prove this is yours</h2>
+            <h2 id="verify-title">Prove this is yours</h2>
             <p>Answer what you remember about the item. ${escapeHtml(found ? found.reporter.name : 'The finder')} recorded details that only the owner would know.</p>
           </div>
           <div class="modal-match">
@@ -646,7 +655,14 @@
         </div>
       </div>`;
 
-    const close = () => { $('#modal-root').innerHTML = ''; };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      $('#modal-root').innerHTML = '';
+    };
+    document.addEventListener('keydown', onKey);
+    const firstInput = $('#verify-form input');
+    if (firstInput) firstInput.focus();
     $('#modal-close').addEventListener('click', close);
     $('#modal-cancel').addEventListener('click', close);
     $('#modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') close(); });
@@ -672,7 +688,7 @@
     $('#verify-result').innerHTML = `
       <div class="verify-result ${result.passed ? 'ok' : 'fail'}">
         <div class="result-icon">${result.passed ? '🎉' : '🤔'}</div>
-        <h3>${result.passed ? 'Ownership confirmed!' : 'Not quite a match'}</h3>
+        <h3 id="verify-result-title" tabindex="-1">${result.passed ? 'Ownership confirmed!' : 'Not quite a match'}</h3>
         <p>${result.passed
           ? 'The verification agent confirmed your answers. The recovery agent has prepared your pickup.'
           : 'Your answers did not match the details recorded by the finder. You can try again if you think it is still yours.'}</p>
@@ -696,6 +712,8 @@
     if (done) done.addEventListener('click', () => { $('#modal-root').innerHTML = ''; navigate(); });
     const retry = $('#modal-retry');
     if (retry) retry.addEventListener('click', () => openVerifyModal(S.matches.find((m) => m.id === match.id) || match));
+    const heading = $('#verify-result-title');
+    if (heading) heading.focus();
   }
 
   /* ------------------------------------------------------------------ */
@@ -706,7 +724,13 @@
     if (!t) return;
 
     if (t.id === 'bell-btn') {
-      $('#notif-panel').hidden = !$('#notif-panel').hidden;
+      const panel = $('#notif-panel');
+      panel.hidden = !panel.hidden;
+      t.setAttribute('aria-expanded', String(!panel.hidden));
+      return;
+    }
+    if (t.id === 'skip-link') {
+      $('#view').focus();
       return;
     }
     if (t.id === 'mark-read') {
@@ -755,7 +779,10 @@
   });
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.bell-wrap') && !$('#notif-panel').hidden) $('#notif-panel').hidden = true;
+    if (!e.target.closest('.bell-wrap') && !$('#notif-panel').hidden) {
+      $('#notif-panel').hidden = true;
+      $('#bell-btn').setAttribute('aria-expanded', 'false');
+    }
   });
 
   /* ------------------------------------------------------------------ */
